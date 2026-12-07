@@ -10,6 +10,7 @@ permissions:
 
 env:
   # Must match the "r" field in rpx.lock; rpx refuses to sync or run on any other R version.
+  # The binaries for the other R versions in the matrix below are built without rpx.
   R_VERSION: '4.5.2'
   RPX_VERSION: '2.1.1'
 
@@ -52,7 +53,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        r: ['4.5.2']
+        # Every R minor version that finccam-engine installs on. The binaries are built with
+        # the R version given here and serve every R version of the same minor version.
+        r: ['4.5.2', '4.6.1']
         platform:
           - name: ubuntu-24.04-x86_64
             runner: ubuntu-24.04
@@ -100,13 +103,22 @@ jobs:
           irm "https://github.com/scalerail-solutions/rpx/releases/download/v$env:RPX_VERSION/rpx-installer.ps1" | iex
           "$env:USERPROFILE\.cargo\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Sync locked R dependencies
+        if: matrix.r == env.R_VERSION
         run: rpx sync --no-install-project
+      # rpx does not run on other R versions. R CMD INSTALL needs only the imported packages.
+      - name: Install imported R packages (other R versions)
+        if: matrix.r != env.R_VERSION
+        run: Rscript -e "install.packages('R6', repos = 'https://cloud.r-project.org')"
       - uses: actions/download-artifact@v4
         with:
           name: source
           path: source
       - name: Compile binary package
+        if: matrix.r == env.R_VERSION
         run: rpx run R CMD INSTALL --build --no-multiarch source/sentry.sdk_${{ needs.source.outputs.version }}.tar.gz
+      - name: Compile binary package (other R versions)
+        if: matrix.r != env.R_VERSION
+        run: R CMD INSTALL --build --no-multiarch source/sentry.sdk_${{ needs.source.outputs.version }}.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.platform.name }}-${{ matrix.r }}
