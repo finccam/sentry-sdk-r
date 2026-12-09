@@ -1,6 +1,6 @@
 Package: sentry.sdk
 Title: Rust-Powered Sentry SDK Bindings for R
-Version: 0.1.2
+Version: 0.2.0
 Authors@R: 
     person("Adam", "Smielewski", , "adam.smielewski@finccam.com", role = c("aut", "cre"))
 Description: Provides minimal R bindings to the Sentry Rust SDK for
@@ -18,5 +18,8 @@ Imports:
     R6
 Suggests:
     lgr,
-    plumber
+    plumber,
+    testthat (>= 3.0.0),
+    withr
 Config/roxygen2/version: 8.0.0
+Config/testthat/edition: 3
