@@ -2,9 +2,13 @@
 
 export(sentry_attach_lgr)
 export(sentry_capture_message)
+export(sentry_current_span)
 export(sentry_initialize)
 export(sentry_lgr_appender)
 export(sentry_plumber_instrument)
+export(sentry_span_set_data)
+export(sentry_span_set_status)
+export(sentry_trace_header)
 export(with_sentry_span)
 export(with_sentry_transaction)
 useDynLib(sentry.sdk, .registration = TRUE)

@@ -2,10 +2,15 @@
 % Please edit documentation in R/sentry.R
 \name{with_sentry_span}
 \alias{with_sentry_span}
-\title{Run code inside a child Sentry span.}
+\title{Run code inside a child span of the current span.}
 \usage{
-with_sentry_span(parent, op, description, code)
+with_sentry_span(op, description, code, parent = sentry_current_span())
+}
+\arguments{
+\item{parent}{The span to start the child from. Defaults to the current span.}
 }
 \description{
-Run code inside a child Sentry span.
+Without a current span, for example when Sentry is not started or no transaction runs, \code{code}
+runs unchanged. Code that may run with or without Sentry can therefore always use it. An error in
+\code{code} sets the status \code{internal_error} on the span and is raised again.
 }

@@ -11,7 +11,9 @@
   "requirements": [
     "lgr",
     "plumber",
-    "R6"
+    "R6",
+    "testthat (>= 3.0.0)",
+    "withr"
   ],
   "packages": {
     "R6": {
@@ -27,6 +29,24 @@
       "dependencies": [
         "methods",
         "R (>= 3.5.0)",
+        "utils"
+      ]
+    },
+    "brio": {
+      "version": "1.1.5",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "R (>= 3.6)"
+      ]
+    },
+    "callr": {
+      "version": "3.8.0",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "otel (>= 0.2.0)",
+        "processx (>= 3.6.1)",
+        "R (>= 3.4)",
+        "R6",
         "utils"
       ]
     },
@@ -54,10 +74,55 @@
         "R (>= 3.0.0)"
       ]
     },
+    "desc": {
+      "version": "1.4.3",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "cli",
+        "R (>= 3.4)",
+        "R6",
+        "utils"
+      ]
+    },
+    "diffobj": {
+      "version": "0.3.10",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "crayon (>= 1.3.2)",
+        "methods",
+        "R (>= 4.1.0)",
+        "stats",
+        "tools",
+        "utils"
+      ]
+    },
+    "evaluate": {
+      "version": "1.0.5",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "R (>= 3.6.0)"
+      ]
+    },
     "fastmap": {
       "version": "1.2.0",
       "repository": "https://rrepo.dev/upstream/cran",
       "dependencies": []
+    },
+    "fs": {
+      "version": "2.1.0",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "methods",
+        "R (>= 4.1)"
+      ]
+    },
+    "glue": {
+      "version": "1.8.1",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "methods",
+        "R (>= 4.1)"
+      ]
     },
     "httpuv": {
       "version": "1.6.17",
@@ -128,6 +193,36 @@
         "R (>= 3.6.0)"
       ]
     },
+    "pkgbuild": {
+      "version": "1.4.8",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "callr (>= 3.2.0)",
+        "cli (>= 3.4.0)",
+        "desc",
+        "processx",
+        "R (>= 3.5)",
+        "R6"
+      ]
+    },
+    "pkgload": {
+      "version": "1.5.3",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "cli (>= 3.3.0)",
+        "desc",
+        "fs",
+        "glue",
+        "lifecycle",
+        "methods",
+        "pkgbuild",
+        "processx",
+        "R (>= 3.4.0)",
+        "rlang (>= 1.1.1)",
+        "rprojroot",
+        "utils"
+      ]
+    },
     "plumber": {
       "version": "1.3.3",
       "repository": "https://rrepo.dev/upstream/cran",
@@ -148,6 +243,21 @@
         "webutils (>= 1.1)"
       ]
     },
+    "praise": {
+      "version": "1.0.0",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": []
+    },
+    "processx": {
+      "version": "3.10.0",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "ps (>= 1.9.3)",
+        "R (>= 3.4.0)",
+        "R6",
+        "utils"
+      ]
+    },
     "promises": {
       "version": "1.5.0",
       "repository": "https://rrepo.dev/upstream/cran",
@@ -162,12 +272,27 @@
         "rlang"
       ]
     },
+    "ps": {
+      "version": "1.9.3",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "R (>= 3.4)",
+        "utils"
+      ]
+    },
     "rlang": {
       "version": "1.3.0",
       "repository": "https://rrepo.dev/upstream/cran",
       "dependencies": [
         "R (>= 4.0.0)",
         "utils"
+      ]
+    },
+    "rprojroot": {
+      "version": "2.1.1",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "R (>= 3.0.0)"
       ]
     },
     "sodium": {
@@ -190,12 +315,58 @@
       "repository": "https://rrepo.dev/upstream/cran",
       "dependencies": []
     },
+    "testthat": {
+      "version": "3.3.2",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "brio (>= 1.1.5)",
+        "callr (>= 3.7.6)",
+        "cli (>= 3.6.5)",
+        "desc (>= 1.4.3)",
+        "evaluate (>= 1.0.4)",
+        "jsonlite (>= 2.0.0)",
+        "lifecycle (>= 1.0.4)",
+        "magrittr (>= 2.0.3)",
+        "methods",
+        "pkgload (>= 1.4.0)",
+        "praise (>= 1.0.0)",
+        "processx (>= 3.8.6)",
+        "ps (>= 1.9.1)",
+        "R (>= 4.1.0)",
+        "R6 (>= 2.6.1)",
+        "rlang (>= 1.1.6)",
+        "utils",
+        "waldo (>= 0.6.2)",
+        "withr (>= 3.0.2)"
+      ]
+    },
+    "waldo": {
+      "version": "0.6.2",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "cli",
+        "diffobj (>= 0.3.4)",
+        "glue",
+        "methods",
+        "R (>= 4.0)",
+        "rlang (>= 1.1.0)"
+      ]
+    },
     "webutils": {
       "version": "1.2.3",
       "repository": "https://rrepo.dev/upstream/cran",
       "dependencies": [
         "curl (>= 2.5)",
         "jsonlite"
+      ]
+    },
+    "withr": {
+      "version": "3.0.3",
+      "repository": "https://rrepo.dev/upstream/cran",
+      "dependencies": [
+        "graphics",
+        "grDevices",
+        "R (>= 3.6.0)"
       ]
     }
   }

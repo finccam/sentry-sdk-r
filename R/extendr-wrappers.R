@@ -14,9 +14,8 @@ sentry_enabled <- function() .Call(wrap__sentry_enabled)
 #' Report whether the global Sentry client is enabled for structured logs.
 sentry_logs_enabled <- function() .Call(wrap__sentry_logs_enabled)
 
-#' Capture a Sentry message at the requested level.
-#' @export
-sentry_capture_message <- function(message, level) .Call(wrap__sentry_capture_message, message, level)
+#' Capture a Sentry message at the requested level, grouped by `fingerprint` when given.
+sentry_capture_message_with_fingerprint <- function(message, level, fingerprint) .Call(wrap__sentry_capture_message_with_fingerprint, message, level, fingerprint)
 
 #' Capture a structured Sentry log.
 sentry_capture_log <- function(level, message, logger, caller) .Call(wrap__sentry_capture_log, level, message, logger, caller)
@@ -38,6 +37,36 @@ sentry_set_current_span <- function(span) .Call(wrap__sentry_set_current_span, s
 
 #' Clear the active span from the current Sentry scope.
 sentry_clear_current_span <- function() .Call(wrap__sentry_clear_current_span)
+
+#' The span on the current scope, or `NULL` when there is none.
+#'
+#' Without a started client there is never a current span: the Rust SDK only changes the scope
+#' while a client is bound. The scope belongs to the thread's hub, as in the Rust SDK. R runs on one thread, so this is the
+#' span of the work the process runs now. It is only right while the process runs one piece of work
+#' at a time: code that interleaves work through `later` or `promises` sees whichever span was set last.
+#' @export
+sentry_current_span <- function() .Call(wrap__sentry_current_span)
+
+#' Set the status of a span or transaction.
+#'
+#' `status` is a Sentry span status such as `ok`, `invalid_argument` or `internal_error`.
+#' @export
+sentry_span_set_status <- function(span, status) .Call(wrap__sentry_span_set_status, span, status)
+
+#' Set the status of a span or transaction from an HTTP response status code.
+#'
+#' Records the code as `http.response.status_code` and sets the span status unless one is set
+#' already, with the mapping of sentry-tower.
+sentry_span_set_http_status <- function(span, status_code) .Call(wrap__sentry_span_set_http_status, span, status_code)
+
+#' Attach a value to a span or transaction.
+#'
+#' `value` is a single string, number or logical.
+#' @export
+sentry_span_set_data <- function(span, key, value) .Call(wrap__sentry_span_set_data, span, key, value)
+
+#' The `sentry-trace` header that continues the trace of a span in another process or service.
+sentry_span_trace_header <- function(span) .Call(wrap__sentry_span_trace_header, span)
 
 #' Finish a transaction or span.
 sentry_span_finish <- function(span) .Call(wrap__sentry_span_finish, span)

@@ -53,6 +53,16 @@ sentry_capture_message("Portfolio import failed", "error")
 
 Supported levels are `debug`, `info`, `warning` or `warn`, `error`, and `fatal`. Unknown levels are sent as `info`.
 
+Sentry groups message events by their text. When the text changes from one occurrence to the next, for example because it lists instruments or dates, pass a `fingerprint` so the occurrences form one issue.
+
+```r
+sentry_capture_message(
+  "Missing Option_Delta for 19 of 19 options: ...",
+  "error",
+  fingerprint = c("holdings-import", "missing-option-data")
+)
+```
+
 ## Forward lgr Logs
 
 Set `enable_logs = TRUE` during initialization, then attach the Sentry appender to an `lgr` logger.
@@ -80,6 +90,8 @@ function(pr) {
 
 The instrumentation creates a Sentry transaction per request, continues an inbound `sentry-trace` header when present, captures handler errors, and flushes pending envelopes after each request.
 
+The transaction records the response status code as `http.response.status_code` and gets a span status mapped from it as in sentry-tower: `ok` for 2xx, `invalid_argument` for most 4xx, `internal_error` for most 5xx. A status the endpoint set on the transaction itself is kept. An error that reaches plumber's error handler sets `internal_error`.
+
 The default transaction name is `METHOD PATH`. Override it with `transaction_namer` if the application needs route-based names.
 
 ```r
@@ -99,17 +111,54 @@ result <- with_sentry_transaction("daily-risk-run", "job", {
 })
 ```
 
-Use `with_sentry_span()` for child work inside a transaction.
+While a transaction or span runs, it is the current span. `with_sentry_span()` starts a child of the current span, so code deep in a call stack can add spans without being handed the transaction.
 
 ```r
-result <- with_sentry_transaction("daily-risk-run", "job", {
-  with_sentry_span(tx, "db.query", "Load portfolio data", {
-    load_portfolio_data()
+load_portfolio_data <- function() {
+  with_sentry_span("db", "SELECT * FROM Portfolio WHERE Portfolio_ID = ?", {
+    query_portfolio()
   })
+}
+
+result <- with_sentry_transaction("daily-risk-run", "job", {
+  load_portfolio_data()
 })
 ```
 
-The transaction object is available inside `with_sentry_transaction()` as `tx`.
+Without a current span, `with_sentry_span()` only runs its code. That is the case when Sentry is not started, and when no transaction runs: the Rust SDK keeps no current span while no client is started. Code that runs with and without Sentry can therefore always use it.
+
+An error in a transaction or span sets the status `internal_error` and is raised again; a transaction also captures it. Set a status or data on the current span with `sentry_span_set_status()` and `sentry_span_set_data()`:
+
+```r
+span <- sentry_current_span()
+if (!is.null(span)) {
+  sentry_span_set_data(span, "db.system", "mssql")
+  sentry_span_set_status(span, "invalid_argument")
+}
+```
+
+Statuses are Sentry's span status names, such as `ok`, `invalid_argument`, `not_found` or `internal_error`. Data values are a single string, number or logical.
+
+### One piece of work at a time
+
+The current span lives on the scope of the thread's hub, as in the Rust SDK, and R runs on one thread. A process must therefore run one transaction at a time. That holds for a plumber API that handles one request at a time and for a job runner. Work that interleaves through `later` or `promises` in one process sees whichever span was set last.
+
+### Other processes
+
+A transaction cannot span processes. Continue the trace in the other process instead: pass the `sentry-trace` header of the current span along with the work, and start a transaction from it there.
+
+```r
+header <- sentry_trace_header()
+
+parallel::parLapply(cluster, tasks, function(task, header) {
+  initialize_sentry()
+  sentry.sdk::with_sentry_transaction("risk-task", "task", sentry_trace = header, {
+    run_task(task)
+  })
+}, header = header)
+```
+
+Each worker process starts its own client. A forked child (`parallel::mclapply`, `parallel::mcparallel`) inherits the parent's client but not its transport thread, so the SDK treats the client as not started in the child: it sends nothing and transactions are not sampled. Start a new client in the child with `sentry_initialize()` to send from it.
 
 ## Consumer Startup Example
 

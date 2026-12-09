@@ -6,6 +6,12 @@
 \usage{
 with_sentry_transaction(name, op, code, sentry_trace = NULL)
 }
+\arguments{
+\item{sentry_trace}{A \code{sentry-trace} header to continue, for example from \code{sentry_trace_header()}
+in the process that started this one.}
+}
 \description{
-Run code inside a Sentry transaction.
+The transaction is the current span while \code{code} runs, so \code{with_sentry_span()} calls inside it
+become its children. Afterwards the span that was current before is current again. An error in
+\code{code} is captured, sets the status \code{internal_error} and is raised again.
 }

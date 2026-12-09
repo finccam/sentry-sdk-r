@@ -20,6 +20,30 @@ sentry_initialize <- function(
   )
 }
 
+#' Capture a Sentry message at the requested level.
+#'
+#' Events are grouped by their message. Pass `fingerprint` when the message changes from one
+#' occurrence to the next, for example because it lists instruments or dates; events with the same
+#' fingerprint are grouped into one issue.
+#' @param fingerprint `NULL` or a character vector.
+#' @export
+sentry_capture_message <- function(message, level, fingerprint = NULL) {
+  sentry_capture_message_with_fingerprint(message, level, fingerprint)
+}
+
+#' The `sentry-trace` header that continues the trace of `span` in another process or service.
+#'
+#' Pass it to the other side as `sentry_trace` of `with_sentry_transaction()`. Returns `NULL` when
+#' there is no span.
+#' @export
+sentry_trace_header <- function(span = sentry_current_span()) {
+  if (is.null(span)) {
+    return(NULL)
+  }
+
+  sentry_span_trace_header(span)
+}
+
 sentry_has_namespace <- function(package) {
   requireNamespace(package, quietly = TRUE)
 }
@@ -153,7 +177,7 @@ sentry_plumber_state <- function(req) {
   req$.internal$sentrySdkState
 }
 
-sentry_plumber_finalize <- function(req, flush_timeout_ms) {
+sentry_plumber_finalize <- function(req, res, flush_timeout_ms) {
   if (is.null(req$.internal)) {
     return(invisible(FALSE))
   }
@@ -164,6 +188,7 @@ sentry_plumber_finalize <- function(req, flush_timeout_ms) {
   }
 
   state$finished <- TRUE
+  sentry_span_set_http_status(state$transaction, as.integer(res$status))
   sentry_clear_current_span()
   sentry_span_finish(state$transaction)
   sentry_flush(flush_timeout_ms)
@@ -190,6 +215,15 @@ sentry_plumber_default_error_handler <- function(req, res, error) {
 }
 
 #' Instrument a plumber router with Sentry request tracing.
+#'
+#' Each request runs in a transaction that continues an inbound `sentry-trace` header. The
+#' transaction is the current span while the request runs, so `with_sentry_span()` calls in the
+#' endpoint become its children. When the response is serialized, the transaction gets the response
+#' status code and a span status mapped from it, unless the endpoint set a status itself. An error
+#' that reaches plumber's error handler is captured and sets the status `internal_error`.
+#'
+#' plumber must handle one request at a time: the current span is one per process, so endpoints
+#' that return promises would see each other's spans.
 #' @export
 sentry_plumber_instrument <- function(
   pr,
@@ -236,7 +270,7 @@ sentry_plumber_instrument <- function(
 
   plumber::pr_hook(pr, "postserialize", function(data, req, res, value) {
     if (sentry_enabled()) {
-      sentry_plumber_finalize(req, flush_timeout_ms)
+      sentry_plumber_finalize(req, res, flush_timeout_ms)
     }
 
     value
@@ -248,7 +282,11 @@ sentry_plumber_instrument <- function(
         paste(req$REQUEST_METHOD, req$PATH_INFO, conditionMessage(error), sep = " "),
         "error"
       )
-      sentry_plumber_finalize(req, flush_timeout_ms)
+      state <- sentry_plumber_state(req)
+      if (!is.null(state$transaction)) {
+        sentry_span_set_status(state$transaction, "internal_error")
+      }
+      sentry_plumber_finalize(req, res, flush_timeout_ms)
     }
 
     error_handler(req, res, error)
@@ -258,31 +296,47 @@ sentry_plumber_instrument <- function(
 }
 
 #' Run code inside a Sentry transaction.
+#'
+#' The transaction is the current span while `code` runs, so `with_sentry_span()` calls inside it
+#' become its children. Afterwards the span that was current before is current again. An error in
+#' `code` is captured, sets the status `internal_error` and is raised again.
+#' @param sentry_trace A `sentry-trace` header to continue, for example from `sentry_trace_header()`
+#'   in the process that started this one.
 #' @export
 with_sentry_transaction <- function(name, op, code, sentry_trace = NULL) {
   expr <- substitute(code)
-  tx <- sentry_transaction_start(name = name, op = op, sentry_trace = sentry_trace)
-  sentry_set_current_span(tx)
+  previous <- sentry_current_span()
+  transaction <- sentry_transaction_start(name = name, op = op, sentry_trace = sentry_trace)
+  sentry_set_current_span(transaction)
 
   on.exit({
-    sentry_clear_current_span()
-    sentry_span_finish(tx)
+    sentry_restore_current_span(previous)
+    sentry_span_finish(transaction)
     sentry_flush(2000L)
   }, add = TRUE)
 
-  tryCatch(
+  withCallingHandlers(
     eval.parent(expr),
     error = function(e) {
+      sentry_span_set_status(transaction, "internal_error")
       sentry_capture_message(conditionMessage(e), "error")
-      stop(e)
     }
   )
 }
 
-#' Run code inside a child Sentry span.
+#' Run code inside a child span of the current span.
+#'
+#' Without a current span, for example when Sentry is not started or no transaction runs, `code`
+#' runs unchanged. Code that may run with or without Sentry can therefore always use it. An error in
+#' `code` sets the status `internal_error` on the span and is raised again.
+#' @param parent The span to start the child from. Defaults to the current span.
 #' @export
-with_sentry_span <- function(parent, op, description, code) {
+with_sentry_span <- function(op, description, code, parent = sentry_current_span()) {
   expr <- substitute(code)
+  if (is.null(parent)) {
+    return(eval.parent(expr))
+  }
+
   span <- sentry_span_start_child(parent = parent, op = op, description = description)
   sentry_set_current_span(span)
 
@@ -291,5 +345,16 @@ with_sentry_span <- function(parent, op, description, code) {
     sentry_span_finish(span)
   }, add = TRUE)
 
-  eval.parent(expr)
+  withCallingHandlers(
+    eval.parent(expr),
+    error = function(e) sentry_span_set_status(span, "internal_error")
+  )
+}
+
+sentry_restore_current_span <- function(span) {
+  if (is.null(span)) {
+    sentry_clear_current_span()
+  } else {
+    sentry_set_current_span(span)
+  }
 }

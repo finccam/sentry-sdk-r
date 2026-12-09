@@ -12,5 +12,13 @@ sentry_plumber_instrument(
 )
 }
 \description{
-Instrument a plumber router with Sentry request tracing.
+Each request runs in a transaction that continues an inbound \code{sentry-trace} header. The
+transaction is the current span while the request runs, so \code{with_sentry_span()} calls in the
+endpoint become its children. When the response is serialized, the transaction gets the response
+status code and a span status mapped from it, unless the endpoint set a status itself. An error
+that reaches plumber's error handler is captured and sets the status \code{internal_error}.
+}
+\details{
+plumber must handle one request at a time: the current span is one per process, so endpoints
+that return promises would see each other's spans.
 }
