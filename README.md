@@ -6,7 +6,14 @@ This package provides a small R interface for initializing Sentry, capturing mes
 
 ## Installation
 
-The package builds native Rust code, so the build environment needs Cargo, `rustc`, and `xz`.
+The package builds native Rust code, so the build environment needs Cargo, `rustc`, and `xz`. The Rust crates ship with the package in `src/rust/vendor.tar.xz`, so the build needs no network access.
+
+After changing `src/rust/Cargo.lock`, vendor the crates again and commit the three generated files:
+
+```r
+rextendr::vendor_crates()     # src/rust/vendor.tar.xz, src/rust/vendor-config.toml
+rextendr::write_license_note() # LICENSE.note
+```
 
 Install the current pinned revision:
 
