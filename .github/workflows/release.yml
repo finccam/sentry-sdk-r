@@ -82,14 +82,14 @@ jobs:
       # rpx builds R packages from source on Linux. System libraries for every package in
       # rpx.lock (checked against Posit Package Manager sysreqs for ubuntu 24.04):
       #   curl: libcurl4-openssl-dev libssl-dev | httpuv: make zlib1g-dev
-      #   sodium: libsodium-dev | stringi: libicu-dev
+      #   sodium: libsodium-dev | stringi: libicu-dev | fs (testthat): libuv1-dev
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libcurl4-openssl-dev libssl-dev make zlib1g-dev libsodium-dev libicu-dev
+            libcurl4-openssl-dev libssl-dev make zlib1g-dev libsodium-dev libicu-dev libuv1-dev
       - name: Install rpx (Unix)
         if: runner.os != 'Windows'
         shell: bash
